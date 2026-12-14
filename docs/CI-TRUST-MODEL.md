@@ -17,13 +17,20 @@ on disk for later steps.
 
 | Job | What it runs | Credentials | Status |
 |---|---|---|---|
-| `terraform` | `make test-modules test-envs guard-no-ssh-key`: fmt, validate, `terraform test`, tflint, checkov, no-SSH-key guard | none | Executed locally (`make test`); the GitHub run is Executed once pushed |
-| `app-and-chart` | App unit tests, `helm lint`, `helm template` into kubeconform, image build, Trivy image scan (HIGH/CRITICAL, fixed only) | none | Tests and chart Executed locally; image scan is Static until the first GitHub run |
-| `recorded-state` | `make state check-state` against a Moto server on localhost with dummy keys | dummy (`test`/`test`) | Executed locally |
-| `repo-hygiene` | actionlint, gitleaks over full history, Trivy config scan | none | actionlint Executed locally (clean); gitleaks and Trivy config Static until the first GitHub run |
+| `terraform` | `make test-modules test-envs guard-no-ssh-key`: fmt, validate, `terraform test`, tflint, checkov, no-SSH-key guard | none | Executed locally and on GitHub (run `49362429577`, all suites passed) |
+| `app-and-chart` | App unit tests, `helm lint`, `helm template` into kubeconform, image build, Trivy image scan (HIGH/CRITICAL, fixed only) | none | Executed locally and on GitHub, including the image build and Trivy image scan |
+| `recorded-state` | `make state check-state` against a Moto server on localhost with dummy keys | dummy (`test`/`test`) | Executed locally and on GitHub (32/32 checks) |
+| `repo-hygiene` | actionlint, gitleaks over full history, Trivy config scan | none | Executed on GitHub: actionlint, gitleaks (no leaks) and the Trivy config scan all passed |
 
 Not in CI, by design: `make cluster-up`, `deploy`, `verify`, `drill`. They need Docker-in-Docker and a kind
 cluster and are run by hand.
+
+### What the first runs caught
+
+Three failures on the first two runs were fixed, which is the evidence that the checks bite:
+- Trivy `AWS-0104` on the runner's outbound HTTPS rule: accepted with a documented `trivy:ignore`.
+- Trivy HIGH `CVE-2025-47273` (setuptools, carried inside pip's metadata): pip is now removed from the final image.
+- A flaky rule in `check_state.py` that mistook 12 digits inside a generated route id for an account id.
 
 ## 3. Supply chain choices
 
@@ -51,13 +58,17 @@ Plan and apply are deliberately not in this workflow. The designed path is:
 This path is **Designed, not run**: it needs a real AWS account and the OIDC provider, which this exercise
 does not create.
 
-## 6. Branch protection (to set on GitHub, not in code)
+## 6. Branch protection (not enforceable here)
 
-Require the four jobs above to pass, require a pull request before merging to `main`, and block force pushes.
-These are repository settings and are not enforceable from the repository's files.
+The intended rules are: require the four jobs above to pass, require a pull request before merging to `main`,
+and block force pushes and deletion. GitHub does not enforce rulesets on a private repository on a free
+personal account (it needs a Team organization plan, or a public repository), so **this is Designed, not in
+force**. Until then the CI jobs report failures but cannot block a push to `main`; the discipline is by
+convention. These are repository settings and cannot be kept in the repository's files.
 
 ## 7. Known gaps
 
+- Branch protection is not enforced (section 6).
 - Tool and package downloads are not checksum-verified (see section 3).
 - No SBOM or image signing.
 - The Trivy image scan only fails on fixed HIGH/CRITICAL findings; unfixed ones are ignored.
