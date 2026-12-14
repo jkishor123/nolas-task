@@ -1,0 +1,50 @@
+image:
+  repository: mailer
+  tag: "0.1.1"
+  pullPolicy: IfNotPresent
+
+replicaCount: 2
+
+host: mailer.localtest.me
+
+# Non-secret configuration (rolls pods when changed, via a checksum annotation).
+config:
+  mailFrom: mailer@example.test
+  allowedRecipientDomains: example.test
+  rateLimitPerMinute: "30"
+  smtpTimeoutSeconds: "5"
+
+# The API token is generated on first install and kept across upgrades (see templates/secret.yaml).
+# To supply your own, create the Secret yourself and set existingSecret.
+existingSecret: ""
+
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { cpu: 250m, memory: 128Mi }
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 70
+
+mailpit:
+  enabled: true
+  image: axllent/mailpit:v1.35.1
+  persistence:
+    enabled: true
+    size: 256Mi
+  resources:
+    requests: { cpu: 25m, memory: 32Mi }
+    limits: { cpu: 200m, memory: 128Mi }
+
+# Name of the cert-manager ClusterIssuer that signs the ingress certificate.
+tls:
+  issuer: selfsigned
+
+# Needs the Prometheus Operator CRDs (installed by terraform/envs/local). Turn off if they are absent.
+monitoring:
+  enabled: true
+
+# Seconds a pod keeps serving after it is told to stop (must stay below terminationGracePeriodSeconds, 30).
+shutdownDelaySeconds: 10

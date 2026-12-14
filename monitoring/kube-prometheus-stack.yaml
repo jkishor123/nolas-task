@@ -1,0 +1,53 @@
+# Metrics, alerting and dashboards for the local cluster. Small and non-persistent on purpose.
+# Control-plane scrapers are off: kind runs them without the usual metrics endpoints, and leaving
+# them on would produce permanent false alerts.
+kubeEtcd: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeControllerManager: { enabled: false }
+kubeProxy: { enabled: false }
+
+prometheus:
+  # Reached through Traefik on the loopback-only host ports, e.g. http://prometheus.localtest.me
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts: [prometheus.localtest.me]
+  prometheusSpec:
+    # Pick up ServiceMonitors and PrometheusRules from every namespace (the app's live in `mailer`).
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    retention: 6h
+    externalUrl: http://prometheus.localtest.me
+    resources:
+      requests: { cpu: 100m, memory: 400Mi }
+      limits: { memory: 1Gi }
+
+alertmanager:
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts: [alertmanager.localtest.me]
+  alertmanagerSpec:
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+      limits: { memory: 128Mi }
+
+grafana:
+  # Local-only credentials. The ingress is reachable only on 127.0.0.1 (kind binds the host ports to
+  # loopback). Prometheus and Alertmanager have no login at all, so this must never be exposed further.
+  adminPassword: admin-local-only
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts: [grafana.localtest.me]
+  grafana.ini:
+    server:
+      root_url: http://grafana.localtest.me
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 384Mi }
+  additionalDataSources:
+    - name: Loki
+      type: loki
+      url: http://loki.monitoring.svc:3100
+      access: proxy

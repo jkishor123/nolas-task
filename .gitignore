@@ -1,0 +1,11 @@
+.terraform/
+*.tfplan
+*.tfstate*
+!terraform/envs/emulator/terraform.tfstate
+kubeconfig*
+.venv/
+.env*
+.moto.pid
+
+# kind kubeconfig written by the kind provider (contains client keys)
+*-config

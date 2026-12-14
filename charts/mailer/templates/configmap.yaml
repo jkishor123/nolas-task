@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+  labels: {{- include "mailer.labels" . | nindent 4 }}
+data:
+  SMTP_HOST: {{ .Release.Name }}-mailpit
+  SMTP_PORT: "1025"
+  MAIL_FROM: {{ .Values.config.mailFrom | quote }}
+  ALLOWED_RECIPIENT_DOMAINS: {{ .Values.config.allowedRecipientDomains | quote }}
+  RATE_LIMIT_PER_MINUTE: {{ .Values.config.rateLimitPerMinute | quote }}
+  SMTP_TIMEOUT_SECONDS: {{ .Values.config.smtpTimeoutSeconds | quote }}

@@ -1,0 +1,38 @@
+{{- if .Values.monitoring.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{- include "mailer.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels: {{- include "mailer.labels" . | nindent 6 }}
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{- include "mailer.labels" . | nindent 4 }}
+spec:
+  groups:
+    - name: mailer
+      rules:
+        - alert: MailerSmtpFailures
+          # Any failed SMTP delivery sustained for 30s: the user-visible symptom is HTTP 502 on /send.
+          expr: sum(rate(mailer_smtp_errors_total[1m])) > 0
+          for: 30s
+          labels: { severity: critical }
+          annotations:
+            summary: "Mailer cannot deliver mail through SMTP"
+            description: "Failed SMTP sends in the last minute. Check the mailpit pod and service, then see docs/OPERATIONS.md."
+        - alert: MailerUnavailable
+          expr: kube_deployment_status_replicas_available{namespace="{{ .Release.Namespace }}",deployment="{{ .Release.Name }}"} < 1
+          for: 1m
+          labels: { severity: critical }
+          annotations:
+            summary: "No mailer replica is available"
+{{- end }}

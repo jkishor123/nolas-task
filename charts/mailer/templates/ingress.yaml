@@ -1,0 +1,42 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{- include "mailer.labels" . | nindent 4 }}
+  annotations:
+    cert-manager.io/cluster-issuer: {{ .Values.tls.issuer }}
+spec:
+  tls:
+    - hosts: [{{ .Values.host | quote }}]
+      secretName: {{ .Release.Name }}-tls
+  rules:
+    - host: {{ .Values.host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: {{ .Release.Name }}, port: { name: http } }
+{{- if .Values.mailpit.enabled }}
+---
+# The Mailpit web UI is exposed on its own host name so received mail can be inspected from the host.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}-mailpit
+  labels: {{- include "mailer.labels" . | nindent 4 }}
+  annotations:
+    cert-manager.io/cluster-issuer: {{ .Values.tls.issuer }}
+spec:
+  tls:
+    - hosts: [mail.{{ .Values.host }}]
+      secretName: {{ .Release.Name }}-mailpit-tls
+  rules:
+    - host: mail.{{ .Values.host }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: {{ .Release.Name }}-mailpit, port: { name: web } }
+{{- end }}

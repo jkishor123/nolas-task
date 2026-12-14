@@ -1,0 +1,8 @@
+# Local, self-signed issuer. Browsers will warn; verify.sh uses curl -k deliberately.
+# Production would use an ACME issuer (Let's Encrypt) or a private CA; see docs/PRODUCTION-FLOW.md.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: selfsigned
+spec:
+  selfSigned: {}
