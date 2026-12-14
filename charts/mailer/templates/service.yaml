@@ -8,4 +8,6 @@ spec:
     app.kubernetes.io/name: mailer
     app.kubernetes.io/instance: {{ .Release.Name }}
   ports:
+    # The ingress routes only the "http" port. "metrics" is for Prometheus and is not routed by any ingress.
     - { name: http, port: 80, targetPort: http }
+    - { name: metrics, port: 9100, targetPort: metrics }

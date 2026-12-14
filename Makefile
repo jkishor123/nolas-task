@@ -2,7 +2,9 @@
 export TF_PLUGIN_CACHE_DIR := $(HOME)/.cache/nolas-tf-plugins
 $(shell mkdir -p $(TF_PLUGIN_CACHE_DIR))
 
-TOOLS   := terraform kind kubectl helm docker tflint checkov trivy kubeconform shellcheck actionlint gitleaks
+TOOLS   := terraform kind kubectl helm docker tflint checkov trivy kubeconform gitleaks
+# Optional: no make target needs them (shellcheck runs in a container; CI runs actionlint). Handy for editing.
+OPTIONAL_TOOLS := shellcheck actionlint
 MODULES := $(notdir $(wildcard terraform/modules/*))
 ENVS    := cloud
 ENV_VARS := dev prod
@@ -16,6 +18,11 @@ doctor:
 	  else printf "%-12s MISSING\n" $$t; missing=1; fi; \
 	done; \
 	docker info >/dev/null 2>&1 || { echo "docker daemon not running"; missing=1; }; \
+	for t in $(OPTIONAL_TOOLS); do \
+	  if command -v $$t >/dev/null 2>&1; then printf "%-12s ok (optional)\n" $$t; \
+	  else printf "%-12s not installed (optional)\n" $$t; fi; \
+	done; \
+	command -v checkov >/dev/null 2>&1 || echo "hint: checkov lives in the venv: source .venv/bin/activate && pip install checkov"; \
 	exit $$missing
 
 test: test-modules test-envs guard-no-ssh-key test-app test-chart test-host
@@ -94,7 +101,7 @@ test-host:
 
 # ── Local cluster (kind). Run these yourself; `cluster-up` applies Terraform to your machine. ──
 CLUSTER := nolas
-IMAGE   := mailer:0.1.1
+IMAGE   := mailer:0.1.2
 
 image:
 	docker build -t $(IMAGE) app

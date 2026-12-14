@@ -102,6 +102,9 @@ That needs a real account, the IAM policy simulator, and a network reachability 
 - **Rate limiting and metrics are per process.** The app runs one gunicorn worker with threads, because several
   workers each keep their own counters, which made Prometheus counters appear to go backwards. Scaling out means
   per-pod limits, and a larger setup would need Prometheus multiprocess mode or a shared limiter.
+- **The metrics listener needs exactly one worker.** It is started by `gunicorn.conf.py` in the worker process and
+  binds port 9100, so a second worker would fail to bind. Gunicorn also logs a harmless `Control server error:
+  Read-only file system` at start-up because the root filesystem is read-only; it predates the metrics change.
 - **Autoscaling was checked for wiring, not under load.** The HPA reads CPU from metrics-server
   (about 2% of the 70% target at idle). A load test that scales the pods up has not been run.
 - **Several verification steps were run by hand** (network policy blocked/allowed pairs, persistence across a
