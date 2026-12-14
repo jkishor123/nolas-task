@@ -19,6 +19,7 @@ on disk for later steps.
 |---|---|---|---|
 | `terraform` | `make test-modules test-envs guard-no-ssh-key`: fmt, validate, `terraform test`, tflint, checkov, no-SSH-key guard | none | Executed locally and on GitHub (run `49362429577`, all suites passed) |
 | `app-and-chart` | App unit tests, `helm lint`, `helm template` into kubeconform, image build, Trivy image scan (HIGH/CRITICAL, fixed only) | none | Executed locally and on GitHub, including the image build and Trivy image scan |
+| `host-bootstrap` | `make test-host`: generated cloud-init is current, shellcheck, cloud-init schema, then `bootstrap.sh` run twice in an Amazon Linux 2023 container with 21 assertions | none | Executed locally; Executed on GitHub once this job has run |
 | `recorded-state` | `make state check-state` against a Moto server on localhost with dummy keys | dummy (`test`/`test`) | Executed locally and on GitHub (32/32 checks) |
 | `repo-hygiene` | actionlint, gitleaks over full history, Trivy config scan | none | Executed on GitHub: actionlint, gitleaks (no leaks) and the Trivy config scan all passed |
 
@@ -41,6 +42,14 @@ Three failures on the first two runs were fixed, which is the evidence that the 
   vendors' release pages. Checksums of those downloads are not verified yet (a known gap).
 - **Python packages**: the app's `requirements.txt` is pinned; checkov and moto are installed unpinned in CI
   (a known gap: pin them or use a hash-locked requirements file).
+
+## 3b. Self-hosted runners (Designed, deliberately not used)
+
+The runner host in `terraform/modules/runner-host` and `host/` is a design for a **private** repository. This
+repository is public, and a self-hosted runner on a public repository would run code from any pull request on a
+machine that has Docker. So every job here uses GitHub-hosted runners, which are discarded after each job. If a
+self-hosted runner were attached later: private repo only, no `pull_request` from forks, ephemeral runners,
+and the registration token kept out of user data (see `host/README.md`).
 
 ## 4. Triggers and forks
 

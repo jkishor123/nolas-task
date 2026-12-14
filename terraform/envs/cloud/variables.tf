@@ -74,7 +74,7 @@ variable "runner_detailed_monitoring" {
 }
 
 variable "runner_user_data" {
-  description = "cloud-init user data for the runner host."
+  description = "Overrides the runner host cloud-init. Empty means use host/cloud-init.yaml."
   type        = string
   default     = ""
 }

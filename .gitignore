@@ -9,3 +9,6 @@ kubeconfig*
 
 # kind kubeconfig written by the kind provider (contains client keys)
 *-config
+
+# bootstrap test: downloaded runner archive cache
+.cache/

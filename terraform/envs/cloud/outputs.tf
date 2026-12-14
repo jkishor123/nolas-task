@@ -42,3 +42,8 @@ output "state_backend_config" {
   description = "Settings for the s3 backend block of other stacks in this environment."
   value       = module.state_backend.backend_config
 }
+
+output "runner_user_data_bytes" {
+  description = "Size of the runner host's cloud-init in bytes (EC2 allows at most 16384)."
+  value       = length(local.runner_user_data)
+}

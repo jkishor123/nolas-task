@@ -65,9 +65,19 @@ That needs a real account, the IAM policy simulator, and a network reachability 
 - **Bootstrap is manual.** The state bucket must be created first with local state and then migrated (see [STATE.md](STATE.md)).
 - **Role principals must exist in a real account.** The operator principals in `dev.tfvars` and `prod.tfvars` are
   placeholders. Real IAM rejects a trust policy that names a role that does not exist; Moto does not.
-- **Lock files were generated on macOS.** CI on Linux needs `terraform providers lock` for its platform.
-- **The runner host's bootstrap script does not exist yet.** The module accepts cloud-init `user_data`, but the
-  install of the CI runner itself is still to be written and tested in a container.
+- **Lock files carry hashes for Linux and macOS** (amd64 and arm64), added with `terraform providers lock`.
+- **The host bootstrap was run in a container, not on a VM.** `host/bootstrap.sh` runs twice in an Amazon Linux
+  2023 container and 21 checks pass, but systemd, sshd and the update timer are only checked as files, never as
+  running services. No instance was ever booted with it.
+- **The runner is installed but not registered.** Registration needs a short-lived GitHub token, and the host's role
+  (`AmazonSSMManagedInstanceCore` only) cannot read a secret store. An operator registers it by hand through
+  Session Manager. The runner is not ephemeral, so state can persist between jobs.
+- **Never attach this runner to a public repository.** Anyone can open a pull request against a public repo, and a
+  self-hosted runner would execute their code on a machine that holds a Docker socket. This repo is public and
+  uses GitHub-hosted runners only; the runner host is a design for a private repository.
+- **`runner` is in the `docker` group, which is root on this host.** Rootless builds would remove that; not done.
+- **Runner archive and its checksum are pinned in the script** and are changed by hand. Nothing alerts when a
+  newer runner is released (GitHub stops accepting very old runner versions).
 - **The `eks` module does not exist yet**, so the cloud design has no managed Kubernetes cluster, no EKS access
   entries and no Pod Identity association. The Kubernetes demo runs on kind only.
 
@@ -116,6 +126,5 @@ That needs a real account, the IAM policy simulator, and a network reachability 
   lines carry a level.
 
 ## 8. Not implemented yet
-The `eks` module, the CI workflow (GitHub Actions) and its trust-model document, the host bootstrap script and
-its container test, a narrower CI read policy, and automated cluster checks. Their limits will be added here when
+The `eks` module, a narrower CI read policy, and automated cluster checks. Their limits will be added here when
 they exist.
