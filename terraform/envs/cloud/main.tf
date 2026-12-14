@@ -46,6 +46,11 @@ module "state_backend" {
   allowed_principal_arns = [module.iam_access.ci_role_arn, module.iam_access.operator_role_arn]
 }
 
+locals {
+  # Default: the generated cloud-init from host/ (bootstrap.sh embedded). Override only for experiments.
+  runner_user_data = var.runner_user_data != "" ? var.runner_user_data : file("${path.module}/../../../host/cloud-init.yaml")
+}
+
 module "runner_host" {
   source = "../../modules/runner-host"
 
@@ -53,7 +58,7 @@ module "runner_host" {
   vpc_id        = module.network.vpc_id
   subnet_id     = module.network.private_subnet_ids[0]
   instance_type = var.runner_instance_type
-  user_data     = var.runner_user_data
+  user_data     = local.runner_user_data
 
   detailed_monitoring = var.runner_detailed_monitoring
 }

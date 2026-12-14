@@ -7,7 +7,7 @@ MODULES := $(notdir $(wildcard terraform/modules/*))
 ENVS    := cloud
 ENV_VARS := dev prod
 
-.PHONY: doctor test test-modules test-envs guard-no-ssh-key emulator-up emulator-down state state-list check-state test-app test-chart image cluster-up deploy verify drill down
+.PHONY: test-host doctor test test-modules test-envs guard-no-ssh-key emulator-up emulator-down state state-list check-state test-app test-chart image cluster-up deploy verify drill down
 
 doctor:
 	@missing=0; \
@@ -18,7 +18,7 @@ doctor:
 	docker info >/dev/null 2>&1 || { echo "docker daemon not running"; missing=1; }; \
 	exit $$missing
 
-test: test-modules test-envs guard-no-ssh-key test-app test-chart
+test: test-modules test-envs guard-no-ssh-key test-app test-chart test-host
 
 test-modules:
 	@set -e; for m in $(MODULES); do \
@@ -86,6 +86,11 @@ test-app:
 test-chart:
 	@helm lint charts/mailer
 	@helm template mailer charts/mailer -n mailer | kubeconform -strict -summary -ignore-missing-schemas
+
+# ── Runner host bootstrap: static checks, then the script run twice in an Amazon Linux 2023 container ──
+test-host:
+	@./host/test-static.sh
+	@./host/test-bootstrap.sh
 
 # ── Local cluster (kind). Run these yourself; `cluster-up` applies Terraform to your machine. ──
 CLUSTER := nolas

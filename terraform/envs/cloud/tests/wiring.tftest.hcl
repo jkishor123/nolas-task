@@ -143,3 +143,12 @@ run "rejects_unknown_environment" {
 
   expect_failures = [var.environment]
 }
+
+run "runner_boots_from_the_generated_cloud_init_within_the_ec2_limit" {
+  command = plan
+
+  assert {
+    condition     = output.runner_user_data_bytes > 0 && output.runner_user_data_bytes <= 16384
+    error_message = "The runner host must get host/cloud-init.yaml, and it must fit EC2's 16 KiB user data limit."
+  }
+}
