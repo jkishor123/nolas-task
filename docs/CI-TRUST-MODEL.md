@@ -58,17 +58,20 @@ Plan and apply are deliberately not in this workflow. The designed path is:
 This path is **Designed, not run**: it needs a real AWS account and the OIDC provider, which this exercise
 does not create.
 
-## 6. Branch protection (not enforceable here)
+## 6. Branch protection
 
-The intended rules are: require the four jobs above to pass, require a pull request before merging to `main`,
-and block force pushes and deletion. GitHub does not enforce rulesets on a private repository on a free
-personal account (it needs a Team organization plan, or a public repository), so **this is Designed, not in
-force**. Until then the CI jobs report failures but cannot block a push to `main`; the discipline is by
-convention. These are repository settings and cannot be kept in the repository's files.
+The repository is public, so GitHub enforces the ruleset `protect-main` on the default branch:
+- changes go through a pull request (required approvals are 0, because a sole owner cannot approve their own PR);
+- the four jobs above must pass before merging;
+- force pushes and deletion are blocked.
+
+**Executed:** a direct push to `main` was rejected by the ruleset (`GH013`), and the Node 24 change went through
+a pull request with all four checks green. The ruleset is a repository setting, not a file in the repository,
+so it can be changed by the owner; it does not protect against an owner who disables it.
 
 ## 7. Known gaps
 
-- Branch protection is not enforced (section 6).
+- The ruleset is a repository setting and the owner can bypass or change it; there is no second reviewer.
 - Tool and package downloads are not checksum-verified (see section 3).
 - No SBOM or image signing.
 - The Trivy image scan only fails on fixed HIGH/CRITICAL findings; unfixed ones are ignored.
