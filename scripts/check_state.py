@@ -141,7 +141,9 @@ check("operator Session Manager tag matches the runner host's Role tag", ssm_tag
 
 # ── The state itself is synthetic ──────────────────────────────────────────
 raw = open(PATH).read()
-accounts = set(re.findall(r"(?<![0-9])[0-9]{12}(?![0-9])", raw))
+# A 12-digit run inside a longer generated id (for example r-rtb-...e251080289494) is not an account id,
+# so the run must not touch letters or digits on either side. Hyphens, colons and slashes are fine.
+accounts = set(re.findall(r"(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])", raw))
 check("only synthetic account ids appear in the state", accounts <= {"123456789012", "000000000000"}, str(sorted(accounts)))
 check("no private key material in the state", "PRIVATE KEY" not in raw)
 check("the secret has no stored value (only the container exists)", not any(k[1] == "aws_secretsmanager_secret_version" for k in res))
