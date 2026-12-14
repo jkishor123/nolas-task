@@ -6,6 +6,8 @@ RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 FROM python:3.14-slim
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 COPY --from=build /install /usr/local
+# The runtime never installs packages: drop pip (and the vendored copies it carries that scanners flag).
+RUN pip uninstall -y pip
 WORKDIR /app
 COPY app.py .
 # Unprivileged user; the chart also sets a read-only root filesystem.

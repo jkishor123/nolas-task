@@ -46,6 +46,7 @@ resource "aws_security_group" "host" {
   tags = merge(local.tags, { Name = "${var.name}-runner-host" })
 }
 
+# trivy:ignore:AWS-0104 Outbound HTTPS to any address is needed for SSM, package mirrors, the registry and the CI service; the private subnet's route table is the real boundary. Production would use VPC endpoints and a prefix list (see docs/LIMITS.md).
 resource "aws_vpc_security_group_egress_rule" "https" {
   security_group_id = aws_security_group.host.id
   description       = "HTTPS to SSM, package mirrors, container registry and the CI service"
