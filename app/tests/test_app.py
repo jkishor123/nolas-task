@@ -7,6 +7,12 @@ from unittest import mock
 os.environ.update(SMTP_HOST="smtp.test", API_TOKEN="secret-token", ALLOWED_RECIPIENT_DOMAINS="example.test", RATE_LIMIT_PER_MINUTE="5")
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 import app as mailer  # noqa: E402
+import importlib.util  # noqa: E402
+
+_spec = importlib.util.spec_from_file_location("gunicorn_conf", os.path.join(os.path.dirname(os.path.dirname(__file__)), "gunicorn.conf.py"))
+gunicorn_conf = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(gunicorn_conf)
+sys.modules["gunicorn_conf"] = gunicorn_conf
 
 AUTH = {"Authorization": "Bearer secret-token"}
 GOOD = {"to": "dev@example.test", "subject": "hi", "body": "hello"}
@@ -66,8 +72,28 @@ class MailerTests(unittest.TestCase):
         self.assertEqual(codes[:5], [202] * 5)
         self.assertEqual(codes[5:], [429, 429])
 
-    def test_metrics_exposed(self):
-        self.assertIn(b"mailer_emails_sent_total", self.c.get("/metrics").data)
+    def test_metrics_are_not_served_on_the_api_port(self):
+        self.assertEqual(self.c.get("/metrics").status_code, 404)
+
+    def test_metrics_listener_serves_the_apps_counters(self):
+        # The separate listener started by gunicorn.conf.py exposes the same default registry.
+        import socket
+        import urllib.request
+        import gunicorn_conf
+        with socket.socket() as s:  # find a free port
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+        server = mock.Mock()
+        with mock.patch.dict(os.environ, {"METRICS_PORT": str(port)}):
+            gunicorn_conf.post_fork(server, mock.Mock(pid=1))
+        body = urllib.request.urlopen(f"http://127.0.0.1:{port}/metrics", timeout=5).read()
+        self.assertIn(b"mailer_emails_sent_total", body)
+
+    def test_metrics_listener_can_be_disabled(self):
+        import gunicorn_conf
+        with mock.patch.dict(os.environ, {"METRICS_PORT": "0"}), mock.patch.object(gunicorn_conf, "start_http_server") as start:
+            gunicorn_conf.post_fork(mock.Mock(), mock.Mock(pid=1))
+        start.assert_not_called()
 
 
 if __name__ == "__main__":

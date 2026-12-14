@@ -23,7 +23,7 @@ spec:
 {{- if .Values.monitoring.enabled }}
     - from:
         - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } }
-      ports: [{ port: 8080 }]
+      ports: [{ port: 9100 }]
 {{- end }}
 {{- if .Values.mailpit.enabled }}
 ---

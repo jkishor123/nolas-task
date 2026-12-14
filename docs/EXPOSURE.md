@@ -8,7 +8,7 @@ reachable only by the pods that need it.** This document lists each surface and 
 | Surface | Reachable from | How | Authentication | Why |
 |---|---|---|---|---|
 | App API (`POST /send`, `/healthz`, `/readyz`) | The host (`127.0.0.1`), HTTP 80 and HTTPS 443 | Traefik ingress, host `mailer.localtest.me` | `/send` needs a Bearer token (401 without it). The health endpoints are open | This is the product's public interface |
-| App `/metrics` | Prometheus only (in-cluster) | Network policy allows the `monitoring` namespace to port 8080 | None, protected by the network | Metrics can leak internals; they are also served on the public port, see "Known gaps" |
+| App metrics (port 9100) | Prometheus only (in-cluster) | A separate listener, a `metrics` Service port that no ingress routes, and a network policy allowing only the `monitoring` namespace | None, protected by the network | Metrics can leak internals, so they are not on the API port. `make verify` checks that `/metrics` through the ingress is 404 |
 | SMTP (Mailpit, port 1025) | App pods only | ClusterIP Service plus a network policy | None (test sink) | Nothing outside the app has a reason to send mail directly |
 | Mailpit web UI and API (port 8025) | The host, via ingress at `mail.mailer.localtest.me`, and Traefik only | Ingress plus a network policy limited to the `traefik` namespace | **None** | Lets a reviewer see received mail. It is a deliberate convenience that would not exist in production |
 | Grafana | The host, `grafana.localtest.me` | Ingress | Local password (placeholder) | Viewing dashboards and logs |
@@ -25,7 +25,7 @@ Alertmanager). **Changing the bind address to `0.0.0.0` would expose them to the
 The `mailer` namespace has a default-deny ingress policy, then three allow rules:
 
 1. Traefik (namespace `traefik`) may reach the app on port 8080.
-2. Prometheus (namespace `monitoring`) may reach the app on port 8080, only when monitoring is enabled.
+2. Prometheus (namespace `monitoring`) may reach the app on its metrics port 9100, only when monitoring is enabled.
 3. Only pods labelled as the app may reach Mailpit on 1025, and only Traefik may reach Mailpit on 8025.
 
 Checked on the running cluster, using a test pod that connects to Mailpit's SMTP port by pod IP:
@@ -55,8 +55,6 @@ rejects unauthenticated sends: `make verify` checks that a request without a tok
 - **Self-signed TLS.** Traffic between the browser and Traefik is encrypted, but the certificate is not trusted by
   default. Traffic from Traefik to the app is plain HTTP inside the cluster; production would use mesh or
   ingress-to-pod TLS only if required.
-- **`/metrics` is on the public port.** The ingress routes `/` to the app, so `/metrics` is reachable through it
-  from the host. A separate metrics port, or a path rule that does not route `/metrics`, would fix this.
 - **Unauthenticated admin UIs** (Mailpit, Prometheus, Alertmanager) rely entirely on the loopback binding.
 - **Grafana's password is a fixed local value.** It is in this repository on purpose, because it protects nothing
   that leaves the machine.

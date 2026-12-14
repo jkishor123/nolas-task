@@ -2,7 +2,8 @@
 
 POST /send  {"to": "...", "subject": "...", "body": "..."}   (Bearer token required)
 GET  /healthz  process is up        GET /readyz  configuration is present
-GET  /metrics  Prometheus metrics
+Prometheus metrics are NOT served here: gunicorn.conf.py starts a separate listener on METRICS_PORT
+(default 9100), which the ingress does not route to.
 
 Configuration comes from the environment. The API token and SMTP password are read from
 Kubernetes Secrets (never from the image) and are never logged.
@@ -19,7 +20,7 @@ import uuid
 from email.message import EmailMessage
 
 from flask import Flask, jsonify, request
-from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+from prometheus_client import Counter, Histogram
 
 SMTP_HOST = os.environ.get("SMTP_HOST", "")
 SMTP_PORT = int(os.environ.get("SMTP_PORT", "1025"))
@@ -94,11 +95,6 @@ def readyz():
     # outage shows up as failed sends (and an alert), not as every pod leaving the load balancer.
     missing = [n for n, v in (("SMTP_HOST", SMTP_HOST), ("API_TOKEN", API_TOKEN)) if not v]
     return (jsonify({"missing": missing}), 503) if missing else ("ready", 200)
-
-
-@app.get("/metrics")
-def metrics():
-    return generate_latest(), 200, {"Content-Type": CONTENT_TYPE_LATEST}
 
 
 @app.post("/send")

@@ -6,7 +6,7 @@ Everything here ran on the local kind cluster. Nothing in this document was test
 
 | Signal | Where it comes from | Where to look |
 |---|---|---|
-| Metrics | The app exposes `/metrics` (emails sent, SMTP errors, HTTP requests, latency). A `ServiceMonitor` makes Prometheus scrape it. kube-state-metrics and node-exporter cover the cluster. | Prometheus: `http://prometheus.localtest.me` |
+| Metrics | The app exposes `/metrics` on its own port (9100, not routed by the ingress) (emails sent, SMTP errors, HTTP requests, latency). A `ServiceMonitor` makes Prometheus scrape it. kube-state-metrics and node-exporter cover the cluster. | Prometheus: `http://prometheus.localtest.me` |
 | Logs | The app writes one JSON line per event. Alloy (one pod per node) reads container logs and pushes them to Loki, labelled with namespace, pod, container and app. | Grafana, Explore, data source **Loki**: `http://grafana.localtest.me` |
 | Alerts | `PrometheusRule` objects in the chart, evaluated by Prometheus, routed by Alertmanager. | `http://alertmanager.localtest.me` |
 
