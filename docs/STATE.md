@@ -21,7 +21,8 @@ that Moto returns as the fake caller's user id. No real account, hostname, addre
 
 `terraform/envs/emulator` reuses `main.tf`, `variables.tf`, `outputs.tf` and `versions.tf` from `envs/cloud`
 through symlinks. The only file of its own is `provider.tf`, which points the provider at `127.0.0.1`
-with fake credentials (and rejects any non-local URL). So the emulator applies exactly the same modules
+with fake credentials (and rejects any non-local URL). `make state` passes `enable_eks=false`, because Moto cannot
+do EKS access entries, add-ons or Pod Identity: the committed state has no cluster. So the emulator applies exactly the same modules
 and wiring as the cloud environment, and the two cannot drift apart.
 
 ### Reproduce it

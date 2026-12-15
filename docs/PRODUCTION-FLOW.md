@@ -54,6 +54,10 @@ modules that exist.
 
 ### Kubernetes API access
 
+Implemented in `terraform/modules/eks`: the endpoint is private unless ranges are listed (`0.0.0.0/0` is rejected),
+and the node security group has only security-group-to-security-group inbound rules (see the table above for the
+rules that are not built: the load balancer group).
+
 The cluster endpoint is private, with public access either off or limited to listed ranges. Operators and CI
 reach it through IAM (EKS access entries mapping roles to Kubernetes groups). See [ACCESS-MODEL.md](ACCESS-MODEL.md).
 

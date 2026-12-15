@@ -47,3 +47,13 @@ output "runner_user_data_bytes" {
   description = "Size of the runner host's cloud-init in bytes (EC2 allows at most 16384)."
   value       = length(local.runner_user_data)
 }
+
+output "cluster_name" {
+  description = "EKS cluster name. Equals the name the operator policy is scoped to."
+  value       = one(module.eks[*].cluster_name)
+}
+
+output "cluster_endpoint" {
+  description = "Kubernetes API endpoint (reachable from inside the VPC)."
+  value       = one(module.eks[*].cluster_endpoint)
+}

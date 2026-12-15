@@ -78,3 +78,44 @@ variable "runner_user_data" {
   type        = string
   default     = ""
 }
+
+variable "kubernetes_version" {
+  description = "Kubernetes minor version of the EKS cluster. Check it against the versions EKS supports before applying."
+  type        = string
+}
+
+variable "eks_public_access_cidrs" {
+  description = "Ranges allowed to reach the public Kubernetes API endpoint. Empty keeps the API private only."
+  type        = list(string)
+  default     = []
+}
+
+variable "eks_node_instance_types" {
+  description = "Instance types of the EKS node group."
+  type        = list(string)
+  default     = ["t3.medium"]
+}
+
+variable "eks_node_min_size" {
+  description = "Minimum number of EKS nodes."
+  type        = number
+  default     = 2
+}
+
+variable "eks_node_max_size" {
+  description = "Maximum number of EKS nodes."
+  type        = number
+  default     = 4
+}
+
+variable "eks_node_desired_size" {
+  description = "Initial number of EKS nodes."
+  type        = number
+  default     = 2
+}
+
+variable "enable_eks" {
+  description = "Create the EKS cluster. Always true for real use; the local emulator run turns it off because Moto cannot do EKS access entries, add-ons or Pod Identity."
+  type        = bool
+  default     = true
+}

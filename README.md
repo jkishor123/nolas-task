@@ -49,7 +49,7 @@ will warn.
 ## Repository map
 
 ```
-terraform/modules/   network, iam-access, state-backend, runner-host   (each with mocked tests)
+terraform/modules/   network, iam-access, state-backend, runner-host, eks   (each with mocked tests)
 terraform/envs/      cloud (the design), emulator (Moto, produces the committed state file), local (kind)
 app/                 Flask API, Dockerfile, unit tests
 charts/mailer/       Helm chart: deployment, service, ingress, network policies, HPA, PDB, Mailpit, alerts
@@ -79,8 +79,9 @@ docs/                see below
 
 - **Executed:** unit and mocked tests, scanners, the emulator apply and its 32 state checks, the kind cluster,
   `make verify`, `make drill`, the CI workflow on GitHub, the host bootstrap in a container.
-- **Designed, not built or not run:** an `eks` module (the cloud design has no managed cluster; Kubernetes runs
-  on kind), a CI plan job using OIDC (needs a real account), running the runner bootstrap on a real VM, in-cluster
+- **Built but never applied:** the `eks` module (mocked tests, scanners, a creation-order check; Moto cannot do EKS,
+  so the emulator state file has no cluster). Kubernetes runs on kind.
+- **Designed, not built or not run:** wiring the chart to Pod Identity, a CI plan job using OIDC (needs a real account), running the runner bootstrap on a real VM, in-cluster
   RBAC demo accounts.
 - **Open decision:** the `NodeClockNotSynchronising` alert is noisy on kind.
 - **Fixed:** metrics are served on their own port (9100), which no ingress routes; `make verify` checks it.

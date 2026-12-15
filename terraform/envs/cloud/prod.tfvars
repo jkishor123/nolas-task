@@ -11,3 +11,6 @@ operator_principal_arns = ["arn:aws:iam::000000000000:role/nolas-operators"]
 github_repository       = "your-org/nolas-task"
 ci_subjects             = ["environment:prod"] # prod deploys only from the protected GitHub environment
 state_bucket_name       = "nolas-prod-tfstate-000000000000"
+
+# Check against the versions EKS currently supports before any real use; this repository cannot know.
+kubernetes_version = "1.36"

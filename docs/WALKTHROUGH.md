@@ -58,8 +58,8 @@ Then open `docs/ACCESS-MODEL.md`, section 1 (IAM vs RBAC vs network) and section
 Key points: no long-lived keys; operators assume a role with MFA; CI uses OIDC and is read-only; the app uses Pod
 Identity and reads exactly one secret; the runner host has no SSH key and no inbound port.
 
-Be explicit: the cloud side of that table is **Built and tested**; the Kubernetes RBAC demo accounts and EKS access
-entries are **Designed**, not built.
+Be explicit: the cloud side of that table is **Built and tested**; the EKS access entries are **Built** (`modules/eks`, mocked tests, never applied) and the in-cluster RBAC demo accounts
+are **Designed**, not built.
 
 Likely questions:
 - *Is `/metrics` public?* No. The app serves metrics on a separate port (9100) that the ingress does not route,
@@ -87,8 +87,8 @@ Likely questions:
 
 ## 5. The cloud design (3 min, Shown and Live)
 
-Open `docs/PLAN.md` section 2 and `terraform/envs/cloud/main.tf`. Say: "Four modules, composed in one
-environment: network, IAM and access, the state bucket, and the runner host. Outputs of one module feed inputs of the
+Open `docs/PLAN.md` section 2 and `terraform/envs/cloud/main.tf`. Say: "Five modules, composed in one
+environment: network, IAM and access, the state bucket, the runner host, and the EKS cluster. Outputs of one module feed inputs of the
 next, for example the runner's tag and the operator policy's tag must match, and there is a test for that."
 
 Live (30 seconds): `make test-modules` or `cd terraform/modules/network && terraform test`. Then
@@ -101,7 +101,7 @@ CI role trusts exactly one repository. It does **not** prove that AWS accepts th
 would really flow; that needs a real account, the policy simulator and reachability analysis (`docs/LIMITS.md`).
 
 Likely questions:
-- *Where is EKS?* Not built. The `eks` module is listed as not done; Kubernetes runs on kind. Say it plainly.
+- *Where is EKS?* `terraform/modules/eks`: private-by-default API, KMS-encrypted secrets, all control-plane logs, access entries (operator admin, CI scoped to one namespace), Pod Identity for the app, hardened nodes. It is checked by 18 mocked tests, root wiring tests and a creation-order check, and was **never applied**: Moto cannot emulate it, so the committed state file has no cluster, and the running demo is kind. Say plainly that the Kubernetes version is a placeholder and the chart is not yet wired to Pod Identity.
 - *How would state work in a real cloud?* `docs/STATE.md` section 2: S3 bucket with versioning, KMS encryption,
   native locking, one key per environment, and the bootstrap order.
 - *Why Moto and not LocalStack?* Free, scriptable in CI, and enough to make the real provider build and wire the resources.
@@ -128,10 +128,10 @@ Likely questions:
 
 ## 7. Limits and next steps (2 min)
 
-Open `docs/LIMITS.md`. Name the three that matter most: nothing was applied to real AWS; no EKS module; the
+Open `docs/LIMITS.md`. Name the three that matter most: nothing was applied to real AWS (including EKS); the chart is not wired to the EKS design; the
 bootstrap never booted on a VM.
 
-What I would do next, in order: build the `eks` module with Pod Identity and access entries; add a CI plan job
+What I would do next, in order: apply the `eks` module in a sandbox account and wire the chart to Pod Identity; add a CI plan job
 using the OIDC role against a sandbox account; replace the unauthenticated
 admin surfaces with real authentication; a rule set based on error ratio and burn rate; checksum-verify the CI
 tools and pin the Python tools.

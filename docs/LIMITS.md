@@ -9,7 +9,7 @@ local kind cluster.
 | Check | Shows | Cannot show |
 |---|---|---|
 | `terraform validate`, `tflint`, `checkov` | Syntax, provider schema, common misconfigurations | That the design is right or that AWS accepts it |
-| Mocked `terraform test` (38 module tests; 6 wiring tests, run for both dev and prod) | How resources are connected and which security settings they carry, for example the private route targets the NAT gateway, the CI trust is an exact match, no policy uses a wildcard action | That AWS would accept the call, evaluate a policy the way the text reads, or that anything works at runtime. IDs are invented by the mock, so a test cannot compare them with real values |
+| Mocked `terraform test` (module tests, including 18 for `eks`; wiring tests, run for both dev and prod) | How resources are connected and which security settings they carry, for example the private route targets the NAT gateway, the CI trust is an exact match, no policy uses a wildcard action | That AWS would accept the call, evaluate a policy the way the text reads, or that anything works at runtime. IDs are invented by the mock, so a test cannot compare them with real values |
 | Emulator apply (Moto) and `make check-state` | The real provider builds the resources and wires real (emulated) ids together; the recorded attributes carry the security properties | Real IAM evaluation, real service behaviour, any network reachability |
 | kind cluster, app, `make verify`, `make drill` | The application, ingress, TLS, secrets, probes, network policies, persistence, rollback, monitoring and the email flow work end to end locally. The failure drill shows the alert firing and clearing, and the logs naming the cause | That EKS, the AWS load balancer, IAM roles for service accounts or Pod Identity work |
 
@@ -37,8 +37,11 @@ That needs a real account, the IAM policy simulator, and a network reachability 
   outcome (no public IP or DNS) instead of the flag.
 - Moto does not load AWS-managed policies unless `MOTO_IAM_LOAD_MANAGED_POLICIES=true`, which `make emulator-up`
   sets.
-- **No EKS in the emulator.** The cluster itself is validated only by mocks, and the working Kubernetes demo
-  runs on kind, which differs from EKS in networking, load balancers and IAM.
+- **No EKS in the emulator.** Moto cannot do EKS access entries, add-ons or Pod Identity, so `make state` applies
+  `envs/cloud` with `enable_eks=false` and the committed state file contains no cluster. The `eks` module is
+  validated only by mocks, and the working Kubernetes demo runs on kind, which differs from EKS in networking,
+  load balancers and IAM. The emulator provider pins the `eks` endpoint to the local server, so even a mistaken
+  `enable_eks=true` could not call real AWS.
 - **LocalStack was not used.** Its current images need an account token ([auth token docs](https://docs.localstack.cloud/getting-started/api-key/)),
   which a reviewer would also need. Moto needs nothing.
 
@@ -78,8 +81,21 @@ That needs a real account, the IAM policy simulator, and a network reachability 
 - **`runner` is in the `docker` group, which is root on this host.** Rootless builds would remove that; not done.
 - **Runner archive and its checksum are pinned in the script** and are changed by hand. Nothing alerts when a
   newer runner is released (GitHub stops accepting very old runner versions).
-- **The `eks` module does not exist yet**, so the cloud design has no managed Kubernetes cluster, no EKS access
-  entries and no Pod Identity association. The Kubernetes demo runs on kind only.
+- **The `eks` module was never applied.** It is checked by 18 mocked tests, 3 wiring tests, tflint, checkov, Trivy
+  and `check-eks-order`. Nothing shows that EKS accepts it. Known things only a real apply would settle:
+  - **The Kubernetes version is a placeholder.** `kubernetes_version = "1.36"` in the tfvars was not checked
+    against what EKS supports today.
+  - **Add-on ordering.** The network add-ons are created before the node group and take over EKS's default copies
+    (`resolve_conflicts_on_create = "OVERWRITE"`). `check-eks-order` proves the order Terraform will use, not that
+    nodes become Ready; a wrong order would hang the apply for a long time.
+  - **Security group rules are minimal.** The control plane may reach nodes on 10250 and 443 only. A webhook
+    served from a pod on another port (cert-manager, for example) would need an extra rule.
+  - **Egress to `0.0.0.0/0` on 443** (accepted with a documented `trivy:ignore`) and **one NAT gateway** remain;
+    production would add VPC endpoints and one NAT per zone.
+  - **No autoscaler, no load balancer controller, no storage driver.** `desired_size` is ignored after creation so
+    an autoscaler could own it, but none is installed. No service of type LoadBalancer or ALB ingress exists.
+  - **The chart is not wired to it**: no service account for Pod Identity, no EKS-specific values (see ACCESS-MODEL).
+  - **Cost and quotas** were not estimated: two `t3.medium` nodes, a control plane and a NAT gateway run all day.
 
 ## 6. The local Kubernetes demo (kind)
 - **kind is not EKS.** Networking, the load balancer (here Traefik on host ports), storage classes, node
@@ -129,5 +145,5 @@ That needs a real account, the IAM policy simulator, and a network reachability 
   lines carry a level.
 
 ## 8. Not implemented yet
-The `eks` module, a narrower CI read policy, and automated cluster checks. Their limits will be added here when
+A narrower CI read policy, and automated cluster checks. Their limits will be added here when
 they exist.
