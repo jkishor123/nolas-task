@@ -17,7 +17,7 @@ on disk for later steps.
 
 | Job | What it runs | Credentials | Status |
 |---|---|---|---|
-| `terraform` | `make test-modules test-envs guard-no-ssh-key`: fmt, validate, `terraform test`, tflint, checkov, no-SSH-key guard | none | Executed locally and on GitHub (run `49362429577`, all suites passed) |
+| `terraform` | `make test-modules test-envs guard-no-ssh-key check-eks-order`: fmt, validate, `terraform test`, tflint, checkov, no-SSH-key guard, EKS creation order | none | Executed locally and on GitHub (run `49362429577`, all suites passed) |
 | `app-and-chart` | App unit tests, `helm lint`, `helm template` into kubeconform, image build, Trivy image scan (HIGH/CRITICAL, fixed only) | none | Executed locally and on GitHub, including the image build and Trivy image scan |
 | `host-bootstrap` | `make test-host`: generated cloud-init is current, shellcheck, cloud-init schema, then `bootstrap.sh` run twice in an Amazon Linux 2023 container with 21 assertions | none | Executed locally; Executed on GitHub once this job has run |
 | `recorded-state` | `make state check-state` against a Moto server on localhost with dummy keys | dummy (`test`/`test`) | Executed locally and on GitHub (32/32 checks) |

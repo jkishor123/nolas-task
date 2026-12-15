@@ -46,6 +46,29 @@ module "state_backend" {
   allowed_principal_arns = [module.iam_access.ci_role_arn, module.iam_access.operator_role_arn]
 }
 
+# The cluster. The operator, CI and app roles come from iam-access, so who can reach the Kubernetes API
+# and which pods receive AWS credentials is decided in one place.
+module "eks" {
+  count  = var.enable_eks ? 1 : 0
+  source = "../../modules/eks"
+
+  name                = local.name
+  kubernetes_version  = var.kubernetes_version
+  vpc_id              = module.network.vpc_id
+  vpc_cidr            = module.network.vpc_cidr
+  private_subnet_ids  = module.network.private_subnet_ids
+  public_access_cidrs = var.eks_public_access_cidrs
+  node_instance_types = var.eks_node_instance_types
+  node_min_size       = var.eks_node_min_size
+  node_max_size       = var.eks_node_max_size
+  node_desired_size   = var.eks_node_desired_size
+
+  operator_role_arn = module.iam_access.operator_role_arn
+  ci_role_arn       = module.iam_access.ci_role_arn
+  app_role_arn      = module.iam_access.app_role_arn
+}
+
+
 locals {
   # Default: the generated cloud-init from host/ (bootstrap.sh embedded). Override only for experiments.
   runner_user_data = var.runner_user_data != "" ? var.runner_user_data : file("${path.module}/../../../host/cloud-init.yaml")

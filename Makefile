@@ -9,7 +9,7 @@ MODULES := $(notdir $(wildcard terraform/modules/*))
 ENVS    := cloud
 ENV_VARS := dev prod
 
-.PHONY: test-host doctor test test-modules test-envs guard-no-ssh-key emulator-up emulator-down state state-list check-state test-app test-chart image cluster-up deploy verify drill down
+.PHONY: test-host doctor test test-modules test-envs guard-no-ssh-key check-eks-order emulator-up emulator-down state state-list check-state test-app test-chart image cluster-up deploy verify drill down
 
 doctor:
 	@missing=0; \
@@ -25,7 +25,7 @@ doctor:
 	command -v checkov >/dev/null 2>&1 || echo "hint: checkov lives in the venv: source .venv/bin/activate && pip install checkov"; \
 	exit $$missing
 
-test: test-modules test-envs guard-no-ssh-key test-app test-chart test-host
+test: test-modules test-envs guard-no-ssh-key check-eks-order test-app test-chart test-host
 
 test-modules:
 	@set -e; for m in $(MODULES); do \
@@ -59,6 +59,10 @@ guard-no-ssh-key:
 	@if grep -rn --include='*.tf' key_name terraform/modules/runner-host 2>/dev/null; then \
 	  echo "key_name found in runner-host: use Session Manager only"; exit 1; fi
 
+# Creation order of the EKS module (a wrong order makes a real apply hang; mocks cannot see it).
+check-eks-order:
+	@python3 -I scripts/check_eks_order.py
+
 # ── Local emulator (Moto) and the committed state file ─────────────────────
 # `make state` applies the dev environment to a throwaway Moto server, never to real AWS,
 # and writes terraform/envs/emulator/terraform.tfstate. Needs the venv (moto_server).
@@ -76,7 +80,7 @@ state: emulator-up
 	@curl -fs -X POST $(EMU_URL)/moto-api/reset >/dev/null
 	@cd terraform/envs/emulator && rm -f terraform.tfstate terraform.tfstate.backup && \
 	  terraform init -input=false >/dev/null && \
-	  terraform apply -auto-approve -input=false -var-file=../cloud/dev.tfvars -var emulator_url=$(EMU_URL) -var runner_detailed_monitoring=false
+	  terraform apply -auto-approve -input=false -var-file=../cloud/dev.tfvars -var emulator_url=$(EMU_URL) -var runner_detailed_monitoring=false -var enable_eks=false
 	@echo "wrote terraform/envs/emulator/terraform.tfstate"
 
 state-list:

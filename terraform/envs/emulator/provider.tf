@@ -30,6 +30,7 @@ provider "aws" {
 
   endpoints {
     ec2            = var.emulator_url
+    eks            = var.emulator_url # unused (enable_eks=false), pinned so no EKS call can ever leave the machine
     iam            = var.emulator_url
     kms            = var.emulator_url
     logs           = var.emulator_url

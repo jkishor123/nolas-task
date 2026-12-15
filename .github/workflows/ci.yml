@@ -35,7 +35,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install --no-cache-dir checkov
-      - run: make test-modules test-envs guard-no-ssh-key
+      - run: make test-modules test-envs guard-no-ssh-key check-eks-order
 
   app-and-chart:
     name: App tests, chart lint, image scan

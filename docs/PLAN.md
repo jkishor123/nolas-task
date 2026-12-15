@@ -104,7 +104,7 @@ nolas-task/
 ├── docs/  PLAN.md  ACCESS-MODEL.md  STATE.md  LIMITS.md  EXPOSURE.md  DEPLOYMENT.md
 │          PRODUCTION-FLOW.md  CI-TRUST-MODEL.md  OPERATIONS.md  WALKTHROUGH.md  evidence/
 ├── terraform/
-│   ├── modules/  network  runner-host  iam-access  state-backend   (eks: todo)
+│   ├── modules/  network  runner-host  iam-access  state-backend   eks
 │   ├── envs/
 │   │   ├── cloud/      root composing the AWS modules (dev.tfvars, prod.tfvars) -- never applied for real
 │   │   ├── emulator/   Moto slice, writes the committed terraform.tfstate
@@ -129,10 +129,10 @@ Each phase ends with something that can be run.
 - Makefile skeleton; pre-commit hook or CI check that blocks secrets and real account IDs.
 - Accept: `make doctor` prints all tool versions.
 
-### Phase 1: Cloud design modules: **partly** (network, iam-access, runner-host, state-backend done; `eks` todo)
+### Phase 1: Cloud design modules: **done** (network, iam-access, runner-host, state-backend, eks; none applied to AWS)
 - `network`: VPC in eu-central-1, exactly 2 AZs (validated), 2 public + 2 private subnets, IGW, single NAT gateway (documented trade-off), route tables, default security group emptied, flow logs.
 - `iam-access`: operator role (MFA condition), CI role with OIDC trust scoped to repo/branch, Pod Identity role for the app limited to one secret, EKS access entries mapping IAM to Kubernetes groups.
-- `eks`: cluster in private subnets, endpoint private + restricted public CIDRs, managed node group (min/max/desired), control-plane logging, secrets encryption with KMS, IMDSv2.
+- `eks`: cluster in private subnets, endpoint private + restricted public CIDRs, managed node group (min/max/desired), control-plane logging, secrets encryption with KMS, IMDSv2. **As built:** authentication mode `API` with access entries (operator admin, CI edit scoped to namespaces), Pod Identity association for the app plus a separate narrow role for the network plugin, add-ons created in a checked order, node security group with security-group-to-security-group rules, hardened launch template (IMDSv2 hop limit 1, encrypted gp3 root volume, no SSH key). `envs/cloud` has `enable_eks`; the emulator run sets it to false because Moto cannot do EKS.
 - `runner-host`: Linux VM in a private subnet, SSM-only (no SSH, no key pair), encrypted EBS, SG with no ingress, user_data from `host/`.
 - `state-backend`: S3 bucket (versioning, SSE-KMS, public access block, TLS-only policy), native lockfile, bucket policy restricted to CI and operator roles.
 - Root `envs/cloud` wires outputs to inputs; `dev.tfvars` / `prod.tfvars` show environment separation.

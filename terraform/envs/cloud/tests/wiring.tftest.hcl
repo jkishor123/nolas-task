@@ -36,6 +36,23 @@ mock_provider "aws" {
       arn = "arn:aws:kms:eu-central-1:000000000000:key/00000000-0000-0000-0000-000000000000"
     }
   }
+  mock_resource "aws_launch_template" {
+    defaults = {
+      id             = "lt-0123456789abcdef0"
+      latest_version = 1
+    }
+  }
+  mock_resource "aws_security_group" {
+    defaults = {
+      id = "sg-0123456789abcdef0"
+    }
+  }
+  mock_resource "aws_eks_cluster" {
+    defaults = {
+      arn      = "arn:aws:eks:eu-central-1:000000000000:cluster/mock"
+      endpoint = "https://0000000000000000000000000000000.gr7.eu-central-1.eks.amazonaws.com"
+    }
+  }
   mock_resource "aws_secretsmanager_secret" {
     defaults = {
       arn = "arn:aws:secretsmanager:eu-central-1:000000000000:secret:mock/app-smtp-AbCdEf"
@@ -150,5 +167,83 @@ run "runner_boots_from_the_generated_cloud_init_within_the_ec2_limit" {
   assert {
     condition     = output.runner_user_data_bytes > 0 && output.runner_user_data_bytes <= 16384
     error_message = "The runner host must get host/cloud-init.yaml, and it must fit EC2's 16 KiB user data limit."
+  }
+}
+
+run "cluster_is_named_as_the_operator_policy_expects" {
+  command = apply
+
+  assert {
+    condition     = output.cluster_name == output.name
+    error_message = "iam-access scopes the operator's eks:DescribeCluster to the cluster named after the environment; the eks module must create exactly that cluster."
+  }
+}
+
+run "cluster_grants_kubernetes_access_to_the_right_roles" {
+  command = apply
+
+  assert {
+    condition     = module.eks[0].operator_principal_arn == module.iam_access.operator_role_arn
+    error_message = "The cluster administrator access entry must be the operator role, not another role."
+  }
+
+  assert {
+    condition     = module.eks[0].ci_principal_arn == module.iam_access.ci_role_arn
+    error_message = "The CI access entry must be the CI role."
+  }
+
+  assert {
+    condition     = module.eks[0].pod_identity_role_arn == module.iam_access.app_role_arn
+    error_message = "The Pod Identity association must hand out the app role."
+  }
+
+  assert {
+    condition     = module.eks[0].operator_principal_arn != module.eks[0].ci_principal_arn && module.eks[0].ci_principal_arn != module.eks[0].pod_identity_role_arn
+    error_message = "Operator, CI and application must be three different identities."
+  }
+}
+
+run "cluster_lives_in_the_private_subnets_of_this_vpc" {
+  command = apply
+
+  assert {
+    condition     = toset(module.eks[0].subnet_ids) == toset(module.network.private_subnet_ids)
+    error_message = "The control plane network interfaces and nodes must use this environment's private subnets."
+  }
+
+  assert {
+    condition     = length(setintersection(toset(module.eks[0].subnet_ids), toset(module.network.public_subnet_ids))) == 0
+    error_message = "No cluster component may sit in a public subnet."
+  }
+}
+
+run "cluster_api_is_public_only_when_ranges_are_listed" {
+  command = apply
+
+  assert {
+    condition     = module.eks[0].public_endpoint_enabled == (length(var.eks_public_access_cidrs) > 0)
+    error_message = "The Kubernetes API may have a public endpoint only when this environment lists allowed ranges."
+  }
+}
+
+run "cluster_is_created_by_default_and_only_the_emulator_turns_it_off" {
+  command = apply
+
+  assert {
+    condition     = length(module.eks) == 1
+    error_message = "The EKS cluster must be created unless enable_eks is explicitly false."
+  }
+}
+
+run "emulator_run_creates_no_cluster" {
+  command = apply
+
+  variables {
+    enable_eks = false
+  }
+
+  assert {
+    condition     = length(module.eks) == 0 && output.cluster_name == null
+    error_message = "With enable_eks=false nothing EKS-related may be created, so no EKS call is made against the emulator."
   }
 }
