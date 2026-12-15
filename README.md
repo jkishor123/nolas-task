@@ -5,7 +5,7 @@ Everything is provisioned with Terraform. **Nothing here was ever applied to a r
 
 | Layer | What it is | Does it really run? |
 |---|---|---|
-| **Cloud design** (`terraform/modules`, `terraform/envs/cloud`) | VPC, runner VM, IAM roles, state bucket | Checked with mocked tests, static scanners and an apply against an AWS emulator (Moto). Not applied to AWS. |
+| **Cloud design** (`terraform/modules`, `terraform/envs/cloud`) | VPC, runner VM, IAM roles, state bucket, EKS cluster | Checked with mocked tests, static scanners and an apply against an AWS emulator (Moto). Not applied to AWS. |
 | **Local environment** (`terraform/envs/local`) | A real `kind` cluster with ingress, TLS, monitoring and logs | Yes, on your machine. |
 | **Application** (`app/`, `charts/mailer`) | A Flask API that sends mail through an SMTP sink (Mailpit) | Yes, in the kind cluster. |
 | **CI** (`.github/workflows/ci.yml`) | Tests, scans, container build | Yes, on GitHub-hosted runners. |

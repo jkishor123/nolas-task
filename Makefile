@@ -9,7 +9,17 @@ MODULES := $(notdir $(wildcard terraform/modules/*))
 ENVS    := cloud
 ENV_VARS := dev prod
 
-.PHONY: test-host doctor test test-modules test-envs guard-no-ssh-key check-eks-order emulator-up emulator-down state state-list check-state test-app test-chart image cluster-up deploy verify drill down
+.PHONY: help test-host doctor test test-modules test-envs guard-no-ssh-key check-eks-order emulator-up emulator-down state state-list check-state test-app test-chart image cluster-up deploy verify drill down
+
+help:
+	@echo "make doctor        which tools are missing"
+	@echo "make test          every offline check (activate the venv first)"
+	@echo "make cluster-up    create the kind cluster and platform   (terraform apply, asks to confirm)"
+	@echo "make deploy        build the image and install the chart"
+	@echo "make verify        end-to-end mail check through the ingress"
+	@echo "make drill         break the SMTP sink, watch alert and logs, recover"
+	@echo "make down          remove the app and destroy the cluster (terraform destroy)"
+	@echo "make state         regenerate the emulator state file (Moto)"
 
 doctor:
 	@missing=0; \
